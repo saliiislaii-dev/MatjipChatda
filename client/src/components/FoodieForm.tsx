@@ -18,18 +18,36 @@ export default function FoodieForm() {
     e.preventDefault();
     setIsSubmitting(true);
     
-    // TODO: Remove mock functionality - replace with actual API call
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    
-    toast({
-      title: "지원이 완료되었습니다!",
-      description: "검토 후 빠른 시일 내에 연락드리겠습니다.",
-    });
-    
-    setName("");
-    setEmail("");
-    setPhone("");
-    setIsSubmitting(false);
+    try {
+      const response = await fetch('/api/foodie-applications', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ name, email, phone }),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to submit application');
+      }
+
+      toast({
+        title: "지원이 완료되었습니다!",
+        description: "검토 후 빠른 시일 내에 연락드리겠습니다.",
+      });
+      
+      setName("");
+      setEmail("");
+      setPhone("");
+    } catch (error) {
+      toast({
+        title: "지원 실패",
+        description: "지원 중 오류가 발생했습니다. 다시 시도해주세요.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const qualifications = [

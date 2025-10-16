@@ -20,24 +20,37 @@ export default function AdminLogin({ onLoginSuccess }: AdminLoginProps) {
     e.preventDefault();
     setIsSubmitting(true);
     
-    // TODO: Remove mock functionality - replace with actual authentication
-    await new Promise(resolve => setTimeout(resolve, 500));
-    
-    if (username === "admin" && password === "123456") {
-      toast({
-        title: "로그인 성공",
-        description: "관리자 페이지에 접속합니다.",
+    try {
+      const response = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ username, password }),
       });
-      onLoginSuccess();
-    } else {
+
+      if (response.ok) {
+        toast({
+          title: "로그인 성공",
+          description: "관리자 페이지에 접속합니다.",
+        });
+        onLoginSuccess();
+      } else {
+        toast({
+          title: "로그인 실패",
+          description: "아이디 또는 비밀번호가 올바르지 않습니다.",
+          variant: "destructive",
+        });
+      }
+    } catch (error) {
       toast({
         title: "로그인 실패",
-        description: "아이디 또는 비밀번호가 올바르지 않습니다.",
+        description: "로그인 중 오류가 발생했습니다. 다시 시도해주세요.",
         variant: "destructive",
       });
+    } finally {
+      setIsSubmitting(false);
     }
-    
-    setIsSubmitting(false);
   };
 
   return (

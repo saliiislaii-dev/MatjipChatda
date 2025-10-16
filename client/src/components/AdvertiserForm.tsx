@@ -18,19 +18,42 @@ export default function AdvertiserForm() {
     e.preventDefault();
     setIsSubmitting(true);
     
-    // TODO: Remove mock functionality - replace with actual API call
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    
-    toast({
-      title: "광고 신청이 완료되었습니다!",
-      description: "담당자가 확인 후 연락드리겠습니다.",
-    });
-    
-    setCompanyName("");
-    setCeoName("");
-    setPhone("");
-    setEmail("");
-    setIsSubmitting(false);
+    try {
+      const response = await fetch('/api/advertiser-applications', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ 
+          companyName, 
+          ceoName, 
+          phone, 
+          email 
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to submit application');
+      }
+
+      toast({
+        title: "광고 신청이 완료되었습니다!",
+        description: "담당자가 확인 후 연락드리겠습니다.",
+      });
+      
+      setCompanyName("");
+      setCeoName("");
+      setPhone("");
+      setEmail("");
+    } catch (error) {
+      toast({
+        title: "신청 실패",
+        description: "신청 중 오류가 발생했습니다. 다시 시도해주세요.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (

@@ -16,17 +16,35 @@ export default function LocationForm() {
     e.preventDefault();
     setIsSubmitting(true);
     
-    // TODO: Remove mock functionality - replace with actual API call
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    
-    toast({
-      title: "신청이 완료되었습니다!",
-      description: "곧 해당 지역의 맛집 정보를 보내드리겠습니다.",
-    });
-    
-    setName("");
-    setAddress("");
-    setIsSubmitting(false);
+    try {
+      const response = await fetch('/api/location-requests', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ name, address }),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to submit request');
+      }
+
+      toast({
+        title: "신청이 완료되었습니다!",
+        description: "곧 해당 지역의 맛집 정보를 보내드리겠습니다.",
+      });
+      
+      setName("");
+      setAddress("");
+    } catch (error) {
+      toast({
+        title: "신청 실패",
+        description: "신청 중 오류가 발생했습니다. 다시 시도해주세요.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (

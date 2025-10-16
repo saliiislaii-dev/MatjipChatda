@@ -3,28 +3,35 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { LogOut, MapPin, ChefHat, Building2 } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import type { LocationRequest, FoodieApplication, AdvertiserApplication } from "@shared/schema";
 
 interface AdminDashboardProps {
   onLogout: () => void;
 }
 
-// TODO: Remove mock data - replace with actual data from API
-const mockLocationRequests = [
-  { id: 1, name: "김철수", address: "서울특별시 강남구 테헤란로", date: "2025-10-15" },
-  { id: 2, name: "이영희", address: "서울특별시 종로구", date: "2025-10-16" },
-];
-
-const mockFoodieApplications = [
-  { id: 1, name: "박민수", email: "minsu@example.com", phone: "010-1234-5678", date: "2025-10-14" },
-  { id: 2, name: "정수진", email: "sujin@example.com", phone: "010-8765-4321", date: "2025-10-15" },
-];
-
-const mockAdvertiserApplications = [
-  { id: 1, companyName: "(주)맛있는세상", ceoName: "최대표", phone: "02-1234-5678", email: "contact@delicious.com", date: "2025-10-13" },
-  { id: 2, companyName: "푸드마케팅", ceoName: "강사장", phone: "02-8765-4321", email: "info@foodmarketing.com", date: "2025-10-16" },
-];
-
 export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
+  const { data: locationRequests = [], isLoading: loadingLocation } = useQuery<LocationRequest[]>({
+    queryKey: ['/api/location-requests'],
+  });
+
+  const { data: foodieApplications = [], isLoading: loadingFoodie } = useQuery<FoodieApplication[]>({
+    queryKey: ['/api/foodie-applications'],
+  });
+
+  const { data: advertiserApplications = [], isLoading: loadingAdvertiser } = useQuery<AdvertiserApplication[]>({
+    queryKey: ['/api/advertiser-applications'],
+  });
+
+  const formatDate = (dateString: Date | string) => {
+    const date = new Date(dateString);
+    return date.toLocaleDateString('ko-KR', { 
+      year: 'numeric', 
+      month: '2-digit', 
+      day: '2-digit' 
+    });
+  };
+
   return (
     <div className="min-h-screen bg-muted/30">
       <header className="border-b bg-background">
@@ -49,7 +56,9 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
               <MapPin className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold" data-testid="text-location-count">{mockLocationRequests.length}</div>
+              <div className="text-2xl font-bold" data-testid="text-location-count">
+                {loadingLocation ? "..." : locationRequests.length}
+              </div>
               <p className="text-xs text-muted-foreground">총 신청 건수</p>
             </CardContent>
           </Card>
@@ -59,7 +68,9 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
               <ChefHat className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold" data-testid="text-foodie-count">{mockFoodieApplications.length}</div>
+              <div className="text-2xl font-bold" data-testid="text-foodie-count">
+                {loadingFoodie ? "..." : foodieApplications.length}
+              </div>
               <p className="text-xs text-muted-foreground">총 지원 건수</p>
             </CardContent>
           </Card>
@@ -69,7 +80,9 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
               <Building2 className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold" data-testid="text-advertiser-count">{mockAdvertiserApplications.length}</div>
+              <div className="text-2xl font-bold" data-testid="text-advertiser-count">
+                {loadingAdvertiser ? "..." : advertiserApplications.length}
+              </div>
               <p className="text-xs text-muted-foreground">총 신청 건수</p>
             </CardContent>
           </Card>
@@ -89,21 +102,27 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                 <CardDescription>사용자들이 신청한 맛집 찾기 요청입니다</CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="space-y-4">
-                  {mockLocationRequests.map((request) => (
-                    <div
-                      key={request.id}
-                      className="flex items-center justify-between p-4 border rounded-lg hover-elevate"
-                      data-testid={`location-request-${request.id}`}
-                    >
-                      <div className="space-y-1">
-                        <p className="font-medium">{request.name}</p>
-                        <p className="text-sm text-muted-foreground">{request.address}</p>
+                {loadingLocation ? (
+                  <p className="text-muted-foreground">로딩 중...</p>
+                ) : locationRequests.length === 0 ? (
+                  <p className="text-muted-foreground">아직 신청이 없습니다.</p>
+                ) : (
+                  <div className="space-y-4">
+                    {locationRequests.map((request) => (
+                      <div
+                        key={request.id}
+                        className="flex items-center justify-between p-4 border rounded-lg hover-elevate"
+                        data-testid={`location-request-${request.id}`}
+                      >
+                        <div className="space-y-1">
+                          <p className="font-medium">{request.name}</p>
+                          <p className="text-sm text-muted-foreground">{request.address}</p>
+                        </div>
+                        <Badge variant="secondary">{formatDate(request.createdAt)}</Badge>
                       </div>
-                      <Badge variant="secondary">{request.date}</Badge>
-                    </div>
-                  ))}
-                </div>
+                    ))}
+                  </div>
+                )}
               </CardContent>
             </Card>
           </TabsContent>
@@ -115,21 +134,27 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                 <CardDescription>미식가로 지원한 사용자 목록입니다</CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="space-y-4">
-                  {mockFoodieApplications.map((app) => (
-                    <div
-                      key={app.id}
-                      className="flex items-center justify-between p-4 border rounded-lg hover-elevate"
-                      data-testid={`foodie-application-${app.id}`}
-                    >
-                      <div className="space-y-1">
-                        <p className="font-medium">{app.name}</p>
-                        <p className="text-sm text-muted-foreground">{app.email} · {app.phone}</p>
+                {loadingFoodie ? (
+                  <p className="text-muted-foreground">로딩 중...</p>
+                ) : foodieApplications.length === 0 ? (
+                  <p className="text-muted-foreground">아직 지원이 없습니다.</p>
+                ) : (
+                  <div className="space-y-4">
+                    {foodieApplications.map((app) => (
+                      <div
+                        key={app.id}
+                        className="flex items-center justify-between p-4 border rounded-lg hover-elevate"
+                        data-testid={`foodie-application-${app.id}`}
+                      >
+                        <div className="space-y-1">
+                          <p className="font-medium">{app.name}</p>
+                          <p className="text-sm text-muted-foreground">{app.email} · {app.phone}</p>
+                        </div>
+                        <Badge variant="secondary">{formatDate(app.createdAt)}</Badge>
                       </div>
-                      <Badge variant="secondary">{app.date}</Badge>
-                    </div>
-                  ))}
-                </div>
+                    ))}
+                  </div>
+                )}
               </CardContent>
             </Card>
           </TabsContent>
@@ -141,22 +166,28 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                 <CardDescription>광고를 신청한 기업 목록입니다</CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="space-y-4">
-                  {mockAdvertiserApplications.map((app) => (
-                    <div
-                      key={app.id}
-                      className="flex items-center justify-between p-4 border rounded-lg hover-elevate"
-                      data-testid={`advertiser-application-${app.id}`}
-                    >
-                      <div className="space-y-1">
-                        <p className="font-medium">{app.companyName}</p>
-                        <p className="text-sm text-muted-foreground">대표: {app.ceoName}</p>
-                        <p className="text-sm text-muted-foreground">{app.email} · {app.phone}</p>
+                {loadingAdvertiser ? (
+                  <p className="text-muted-foreground">로딩 중...</p>
+                ) : advertiserApplications.length === 0 ? (
+                  <p className="text-muted-foreground">아직 신청이 없습니다.</p>
+                ) : (
+                  <div className="space-y-4">
+                    {advertiserApplications.map((app) => (
+                      <div
+                        key={app.id}
+                        className="flex items-center justify-between p-4 border rounded-lg hover-elevate"
+                        data-testid={`advertiser-application-${app.id}`}
+                      >
+                        <div className="space-y-1">
+                          <p className="font-medium">{app.companyName}</p>
+                          <p className="text-sm text-muted-foreground">대표: {app.ceoName}</p>
+                          <p className="text-sm text-muted-foreground">{app.email} · {app.phone}</p>
+                        </div>
+                        <Badge variant="secondary">{formatDate(app.createdAt)}</Badge>
                       </div>
-                      <Badge variant="secondary">{app.date}</Badge>
-                    </div>
-                  ))}
-                </div>
+                    ))}
+                  </div>
+                )}
               </CardContent>
             </Card>
           </TabsContent>
